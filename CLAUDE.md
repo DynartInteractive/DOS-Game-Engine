@@ -105,7 +105,7 @@ cd ..\TESTS && tpc -U..\UNITS VGATEST.PAS
 - Buffers: CreateFrameBuffer, GetScreenBuffer, ClearFrameBuffer, CopyFrameBuffer, CopyFrameBufferRect (REP MOVSW for 286 speed), RenderFrameBuffer, FreeFrameBuffer
 - Palette: SetPalette, SetPartialPalette(pal,from,to), SetRGB, GetRGB, RotatePalette, LoadPalette
 - Clipping: SetClipRectangle (set rendering bounds)
-- Draw: DrawLine, DrawHLine, DrawVLine, DrawFillRect, DrawRect, GetImage, PutImage, PutImageRect, PutFlippedImage, PutFlippedImageRect, ClearImage, FreeImage
+- Draw: DrawLine, DrawHLine, DrawVLine, DrawFillRect, DrawDitherRect (checkerboard "pepita" fill, e.g. dimming behind dialogs), DrawRect, GetImage, PutImage, PutImageRect, PutFlippedImage, PutFlippedImageRect, ClearImage, FreeImage
 - Color 0 = transparent, auto-clip (0-319, 0-199)
 
 **VGAPRINT.PAS** - Embedded 8x8 bitmap font, PrintText(x,y,text,color,fb)

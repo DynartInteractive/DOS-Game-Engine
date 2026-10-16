@@ -237,56 +237,6 @@ end;
 
 { ========== Dialog Helper Functions ========== }
 
-procedure RenderDialogDitheredBackground(FrameBuffer: PFrameBuffer); assembler;
-{ Optimized assembly checkerboard dither for 286 }
-{ Odd rows (1,3,5...): black at even X positions (0,2,4...) }
-{ Even rows (0,2,4...): black at odd X positions (1,3,5...) }
- asm
-  push ds
-  les di, FrameBuffer    { ES:DI = framebuffer base }
-  xor bx, bx             { BX = row counter (0-199) }
-  cld                    { Clear direction flag }
-
-@RowLoop:
-  { Calculate row start address: FrameBuffer + (row * 320) }
-  les di, FrameBuffer
-  mov ax, bx             { AX = row number }
-  mov cx, 320
-  mul cx                 { DX:AX = row * 320 }
-  add di, ax             { ES:DI = framebuffer + row offset }
-
-  { Check if row is odd or even }
-  test bl, 1             { Test bit 0 of row number }
-  jnz @OddRow
-
-@EvenRow:
-  { Even rows: write black at odd positions (1,3,5,...) }
-  inc di                 { Start at offset 1 }
-  mov cx, 160            { 320/2 = 160 pixels to write }
-  xor al, al             { AL = 0 (black color) }
-@EvenLoop:
-  stosb                  { Write black to [ES:DI], DI++ }
-  inc di                 { Skip next pixel (DI++) }
-  loop @EvenLoop
-  jmp @NextRow
-
-@OddRow:
-  { Odd rows: write black at even positions (0,2,4,...) }
-  mov cx, 160            { 320/2 = 160 pixels to write }
-  xor al, al             { AL = 0 (black color) }
-@OddLoop:
-  stosb                  { Write black to [ES:DI], DI++ }
-  inc di                 { Skip next pixel (DI++) }
-  loop @OddLoop
-
-@NextRow:
-  inc bx                 { Next row }
-  cmp bx, 200
-  jl @RowLoop
-
-  pop ds
-end;
-
 function GetDialogX: Integer;
 begin
   GetDialogX := 160 - Game.DialogImage^.Width div 2;
@@ -379,8 +329,15 @@ begin
   BottomH := 2;
   TopH := DialogHeight - BottomH;
 
+  { Dim the screen behind the first dialog with a black checkerboard }
   if PrevDialog = Dialog_None then
-    RenderDialogDitheredBackground(BackBuffer);
+  begin
+    R.X := 0;
+    R.Y := 0;
+    R.Width := 320;
+    R.Height := 200;
+    DrawDitherRect(R, 0, BackBuffer);
+  end;
 
   { Save the background behind the dialog }
   GetImage(DialogSavedBgImage, GetDialogX, GetDialogY, DialogImage^.Width, DialogHeight, BackBuffer);

@@ -83,6 +83,7 @@ procedure DrawLine(X1, Y1, X2, Y2: Integer; Color: Byte; FrameBuffer: PFrameBuff
 procedure DrawHLine(X, Y, Width: Integer; Color: Byte; FrameBuffer: PFrameBuffer);
 procedure DrawVLine(X, Y, Height: Integer; Color: Byte; FrameBuffer: PFrameBuffer);
 procedure DrawFillRect(const R: TRectangle; Color: Byte; FrameBuffer: PFrameBuffer);
+procedure DrawDitherRect(const R: TRectangle; Color: Byte; FrameBuffer: PFrameBuffer);  { Checkerboard fill, e.g. dimming behind dialogs }
 procedure DrawRect(const R: TRectangle; Color: Byte; FrameBuffer: PFrameBuffer);
 
 { Image operations }
@@ -658,6 +659,60 @@ begin
   begin
     Offset := (ClippedRect.Y + Row) * 320 + ClippedRect.X;
     FillChar(FrameBuffer^[Offset], ClippedRect.Width, Color);
+  end;
+end;
+
+procedure DrawDitherRect(const R: TRectangle; Color: Byte; FrameBuffer: PFrameBuffer);
+{ Fills every other pixel of a rectangle with Color in a checkerboard ("pepita") }
+{ pattern, with clipping. Pixels where X + Y is odd are drawn, so the pattern is }
+{ aligned to the screen and adjacent rectangles join seamlessly. }
+{ Typical use: DrawDitherRect(FullScreen, 0, BackBuffer) dims the screen behind a dialog }
+var
+  X1, Y1, X2, Y2: Integer;
+  ClipX2, ClipY2: Integer;
+  Row, StartX: Integer;
+  Count: Word;
+  Offset: Word;
+begin
+  { Calculate clipping bounds }
+  ClipX2 := ClipRectangle.X + ClipRectangle.Width - 1;
+  ClipY2 := ClipRectangle.Y + ClipRectangle.Height - 1;
+
+  { Calculate rectangle bounds }
+  X1 := R.X;
+  Y1 := R.Y;
+  X2 := R.X + R.Width - 1;
+  Y2 := R.Y + R.Height - 1;
+
+  { Clip to bounds }
+  if X1 < ClipRectangle.X then X1 := ClipRectangle.X;
+  if Y1 < ClipRectangle.Y then Y1 := ClipRectangle.Y;
+  if X2 > ClipX2 then X2 := ClipX2;
+  if Y2 > ClipY2 then Y2 := ClipY2;
+
+  { Check if completely outside clip region }
+  if (X1 > X2) or (Y1 > Y2) then Exit;
+
+  for Row := Y1 to Y2 do
+  begin
+    { First drawn pixel on this row: X + Row must be odd }
+    StartX := X1;
+    if ((StartX + Row) and 1) = 0 then Inc(StartX);
+    if StartX > X2 then Continue;
+
+    Count := (X2 - StartX) div 2 + 1;
+    Offset := Word(Row) * 320 + Word(StartX);
+    asm
+      les di, FrameBuffer
+      add di, Offset         { ES:DI = first pixel of the row }
+      mov cx, Count          { Always >= 1 here }
+      mov al, Color
+      cld
+    @PixelLoop:
+      stosb                  { Write pixel, DI++ }
+      inc di                 { Skip next pixel }
+      loop @PixelLoop
+    end;
   end;
 end;
 
