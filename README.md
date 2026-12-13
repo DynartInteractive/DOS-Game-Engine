@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="DOCS/icon/icon-256.png" width="128" height="128" alt="DOS Game Engine icon">
+  <img src="IMAGES/icon-256.png" width="128" height="128" alt="DOS Game Engine icon">
 </p>
 
 <h1 align="center">DOS Game Engine</h1>
